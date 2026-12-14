@@ -144,10 +144,13 @@ print("[3] fig_schedules.png")
 
 
 # ----------------------------------------------------------------
-# FIG 4: IS COMPARISON MONTE CARLO (λ=1e-2)
+# FIG 4: IS COMPARISON MONTE CARLO (κT = 1.26)
 # ----------------------------------------------------------------
 N_SIMS = 2000
-lam_mc = 1e-2
+# compare_strategies simulates with dollar volatility sigma * S0, so the
+# risk aversion that gives the same schedule as lam_vis = 1e-2 (κT = 1.26)
+# is 1e-2 / S0**2.
+lam_mc = lam_vis / S0**2
 print(f"\nRunning {N_SIMS} MC sims at λ={lam_mc}...")
 stats = compare_strategies(
     X=X, T=T, N=N, sigma=sigma, gamma=gamma, eta=eta,
@@ -166,7 +169,7 @@ sns.boxplot(
     data=df, x="Strategy", y="IS (bps)", ax=axes[0],
     order=["AC2001", "TWAP", "VWAP"], width=0.5,
 )
-axes[0].set_title(f"IS Distribution ({N_SIMS:,} simulations, λ=1e-2)")
+axes[0].set_title(f"IS Distribution ({N_SIMS:,} simulations, λ={lam_mc:g})")
 axes[0].set_ylabel("Implementation Shortfall (bps)")
 
 for name, color in zip(["AC2001", "TWAP", "VWAP"], ["steelblue", "tomato", "seagreen"]):
@@ -183,7 +186,7 @@ plt.savefig("data/fig_is_comparison.png", dpi=150)
 plt.close()
 print("[4] fig_is_comparison.png")
 
-print("\n=== MC STATS (λ=1e-2) ===")
+print(f"\n=== MC STATS (λ={lam_mc:g}) ===")
 for name, s in stats.items():
     arr = s.is_bps_all
     print(

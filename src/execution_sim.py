@@ -354,8 +354,11 @@ def compare_strategies(
     """
     rng = np.random.default_rng(seed)
 
-    # Pre-compute deterministic trajectories
-    _, h_ac = optimal_trajectory(X, T, N, sigma, gamma, eta, lam)
+    # Pre-compute deterministic trajectories.  ``sigma`` here is fractional
+    # (simulate_execution converts it to dollars as sigma * S0), whereas
+    # optimal_trajectory works in price units like eta and gamma, so the
+    # AC schedule must be built from the dollar volatility.
+    _, h_ac = optimal_trajectory(X, T, N, sigma * S0, gamma, eta, lam)
     h_twap = twap_trajectory(X, N, T)
 
     if volume_profile is None:
