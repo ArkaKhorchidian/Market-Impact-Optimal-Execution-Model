@@ -165,6 +165,7 @@ class GARCH11:
         self.mu_: float | None = None
         self.conditional_variances_: NDArray[np.float64] | None = None
         self.log_likelihood_: float | None = None
+        self._last_resid: float | None = None
 
     # ------------------------------------------------------------------
     def _neg_log_likelihood(self, params: NDArray, returns: NDArray) -> float:
@@ -251,6 +252,7 @@ class GARCH11:
                 + self.beta_ * sigma2[t - 1]
             )
         self.conditional_variances_ = sigma2
+        self._last_resid = float(eps[-1])
         return self
 
     # ------------------------------------------------------------------
@@ -258,9 +260,13 @@ class GARCH11:
         """
         Multi-step-ahead variance forecast.
 
-        For h > 1::
+        The one-step forecast uses the last in-sample residual ε_T::
 
-            E[σ²_{T+h}] = ω/(1−α−β) + (α+β)^{h-1} · (σ²_T − ω/(1−α−β))
+            σ²_{T+1} = ω + α·ε²_T + β·σ²_T
+
+        and for h > 1::
+
+            E[σ²_{T+h}] = ω/(1−α−β) + (α+β)^{h-1} · (σ²_{T+1} − ω/(1−α−β))
 
         Parameters
         ----------
@@ -279,14 +285,11 @@ class GARCH11:
         uncond_var = omega / (1.0 - ab) if ab < 1.0 else float(np.mean(self.conditional_variances_))
 
         sigma2_T = self.conditional_variances_[-1]
-        forecasts = np.empty(h)
-        s2 = sigma2_T
-        for i in range(h):
-            if i == 0:
-                s2 = omega + (alpha + beta) * sigma2_T
-            else:
-                s2 = uncond_var + ab ** i * (sigma2_T - uncond_var)
-            forecasts[i] = s2
+        eps_T = self._last_resid
+        # σ²_{T+1} is known at time T: it depends on the realised shock ε_T.
+        sigma2_next = omega + alpha * eps_T**2 + beta * sigma2_T
+        forecasts = uncond_var + ab ** np.arange(h) * (sigma2_next - uncond_var)
+        forecasts[0] = sigma2_next
         return forecasts
 
     # ------------------------------------------------------------------
