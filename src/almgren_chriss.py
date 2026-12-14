@@ -24,7 +24,7 @@ where:
 
 Cost decomposition::
 
-    E[C]   = ½·γ·X² + η·Σ_k (n_k²/τ)
+    E[C]   = ½·γ·X² + (η̃/τ)·Σ_k n_k²,   η̃ = η − ½·γ·τ
     Var[C] = σ²·τ·Σ_k x_k²
     U(λ)   = E[C] + λ·Var[C]
 
@@ -88,10 +88,14 @@ def _expected_cost(
     .. math::
 
         E[C] = \\frac{1}{2}\\,\\gamma X^2
-               + \\eta \\sum_{k=1}^{N} \\frac{n_k^2}{\\tau}
+               + \\frac{\\tilde{\\eta}}{\\tau} \\sum_{k=1}^{N} n_k^2,
+        \\qquad \\tilde{\\eta} = \\eta - \\tfrac{1}{2}\\gamma\\tau
 
-    The first term is the permanent-impact cost (independent of schedule);
-    the second is the temporary-impact cost (convex in trade sizes).
+    (Almgren & Chriss 2001, eq. 4).  The permanent impact paid on trade k is
+    γ·n_k·Σ_{j<k} n_j, whose sum is ½γX² − ½γΣ n_k²: the ½γX² part is
+    schedule-independent and the −½γΣ n_k² part is folded into η̃.  This is
+    exactly the mean implementation shortfall produced by
+    :func:`execution_sim.simulate_execution`.
 
     Parameters
     ----------
@@ -111,7 +115,9 @@ def _expected_cost(
     float
         E[C] in price units · shares (i.e. dollar cost if price in $/share).
     """
-    permanent_cost = 0.5 * gamma * X**2
+    # Permanent impact: trade k executes after the price has already been
+    # depressed by γ·Σ_{j<k} n_j, so the total is ½γX² − ½γΣ n_k².
+    permanent_cost = 0.5 * gamma * (X**2 - np.sum(trades**2))
     temporary_cost = eta * np.sum(trades**2 / tau)
     return float(permanent_cost + temporary_cost)
 
@@ -295,7 +301,8 @@ def cost_of_trajectory(
 
     .. math::
 
-        E[C]   = \\tfrac{1}{2}\\gamma X^2 + \\eta \\sum_k \\frac{n_k^2}{\\tau}
+        E[C]   = \\tfrac{1}{2}\\gamma X^2
+                 + \\left(\\eta - \\tfrac{1}{2}\\gamma\\tau\\right) \\sum_k \\frac{n_k^2}{\\tau}
 
         \\operatorname{Var}[C] = \\sigma^2 \\tau \\sum_k x_k^2
 

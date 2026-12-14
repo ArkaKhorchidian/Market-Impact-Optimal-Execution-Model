@@ -47,6 +47,8 @@ $$P_k = S_{k-1} - h(n_k/\tau)$$
 
 $$E[C] = \underbrace{\frac{1}{2}\gamma X^2}_{\text{permanent (schedule-independent)}} + \underbrace{\eta \sum_{k=1}^N \frac{n_k^2}{\tau}}_{\text{temporary impact}}$$
 
+where the permanent-impact cost actually paid is $\gamma\sum_k n_k\sum_{j<k} n_j = \tfrac{1}{2}\gamma X^2 - \tfrac{1}{2}\gamma\sum_k n_k^2$, so the exact expression (AC2001 eq. 4) is $E[C] = \tfrac{1}{2}\gamma X^2 + \frac{\tilde\eta}{\tau}\sum_k n_k^2$ with $\tilde\eta = \eta - \tfrac{1}{2}\gamma\tau$.
+
 $$\mathrm{Var}[C] = \sigma^2 \tau \sum_{k=1}^N x_k^2$$
 
 The **mean–variance utility** to minimise:

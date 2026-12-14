@@ -170,9 +170,9 @@ class TestCostFormula:
         _, h = make_trajectory(lam, n=n)
         trades = trade_schedule(h)
 
-        # Manual calculation per AC2001
+        # Manual calculation per AC2001 (eq. 4): ½γX² + (η − ½γτ)/τ · Σ n_k²
         permanent_component = 0.5 * GAMMA * X**2
-        temporary_component = ETA * np.sum(trades**2 / tau)
+        temporary_component = (ETA - 0.5 * GAMMA * tau) * np.sum(trades**2) / tau
         expected_cost_manual = permanent_component + temporary_component
 
         costs = cost_of_trajectory(h, T, SIGMA, GAMMA, ETA, X)
