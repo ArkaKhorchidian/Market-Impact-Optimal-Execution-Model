@@ -241,13 +241,14 @@ def optimal_trajectory(
         # Risk-neutral limit (λ → 0): uniform liquidation (TWAP)
         holdings = X * (1.0 - times / T)
     else:
-        sinh_kT = np.sinh(kap * T)
-        if not np.isfinite(sinh_kT) or sinh_kT == 0.0:
-            raise ValueError(
-                f"sinh(κT) = {sinh_kT} is degenerate. "
-                "Check that κT is not too large (reduce lam or T)."
-            )
-        holdings = X * np.sinh(kap * (T - times)) / sinh_kT
+        # sinh(κ(T−t))/sinh(κT) rewritten as
+        #   e^{−κt} · (1 − e^{−2κ(T−t)}) / (1 − e^{−2κT})
+        # so it never overflows: np.sinh(κT) is inf for κT > ~710, which
+        # happens for ordinary inputs (e.g. dollar σ with λ ≈ 1).
+        # expm1 keeps the small-κT case accurate.
+        num = -np.expm1(-2.0 * kap * (T - times))
+        den = -np.expm1(-2.0 * kap * T)
+        holdings = X * np.exp(-kap * times) * num / den
 
     # Enforce exact boundary conditions numerically
     holdings[0] = X
