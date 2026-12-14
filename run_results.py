@@ -373,11 +373,14 @@ for ax, ticker in zip(axes, TICKERS):
     ticker_rows = [r for r in bt_rows if r["Ticker"] == ticker]
     data   = [r["_is_all"] for r in ticker_rows]
     labels = [r["Strategy"] for r in ticker_rows]
+    # Axes.boxplot(labels=...) was removed in matplotlib 3.11; set tick
+    # labels explicitly so this works on every supported version.
     ax.boxplot(
-        data, labels=labels, widths=0.5, patch_artist=True,
+        data, widths=0.5, patch_artist=True,
         boxprops=dict(facecolor="steelblue", alpha=0.6),
         medianprops=dict(color="black", lw=2),
     )
+    ax.set_xticks(range(1, len(labels) + 1), labels)
     ax.set_title(ticker, fontsize=12)
     if ax == axes[0]:
         ax.set_ylabel("IS (bps)", fontsize=10)
