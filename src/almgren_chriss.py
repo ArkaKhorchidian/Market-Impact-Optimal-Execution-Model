@@ -75,6 +75,43 @@ def _kappa(lam: float, sigma: float, eta: float) -> float:
     return float(np.sqrt(lam * sigma**2 / eta))
 
 
+def _kappa_discrete(
+    lam: float,
+    sigma: float,
+    eta: float,
+    gamma: float,
+    tau: float,
+) -> float:
+    """
+    Decay rate κ̃ of the exact discrete-time AC2001 optimal trajectory.
+
+    Minimising U(λ) over x_1, …, x_{N-1} gives the Euler–Lagrange recurrence
+    x_{j-1} − 2cosh(κ̃τ)·x_j + x_{j+1} = 0 with (AC2001, eq. 19)
+
+    .. math::
+
+        \\frac{2}{\\tau^2}\\left(\\cosh(\\tilde\\kappa\\tau) - 1\\right)
+            = \\frac{\\lambda\\sigma^2}{\\tilde\\eta},
+        \\qquad \\tilde\\eta = \\eta - \\tfrac{1}{2}\\gamma\\tau
+
+    so x_j = X·sinh(κ̃(T − t_j))/sinh(κ̃T) is optimal on the discrete grid.
+    κ̃ → κ = √(λσ²/η) as τ → 0.  Solved via the identity
+    cosh(y) − 1 = 2·sinh²(y/2), which stays accurate when κ̃τ is tiny.
+    """
+    if eta <= 0:
+        raise ValueError(f"eta must be positive, got {eta}")
+    if sigma < 0:
+        raise ValueError(f"sigma must be non-negative, got {sigma}")
+    eta_tilde = eta - 0.5 * gamma * tau
+    if eta_tilde <= 0:
+        raise ValueError(
+            f"eta - gamma*tau/2 = {eta_tilde} must be positive; "
+            "use more intervals (smaller tau) or a smaller gamma"
+        )
+    k_cont = np.sqrt(lam * sigma**2 / eta_tilde)
+    return float(2.0 * np.arcsinh(0.5 * tau * k_cont) / tau)
+
+
 def _expected_cost(
     trades: NDArray[np.float64],
     tau: float,
@@ -169,12 +206,12 @@ def optimal_trajectory(
 
         U(λ) = E[C] + λ · Var[C]
 
-    The closed-form solution is::
+    The closed-form discrete-time solution (AC2001, eqs. 18–19) is::
 
-        x*(t) = X · sinh(κ(T−t)) / sinh(κT)
-        κ²    = λσ²/η
+        x_j   = X · sinh(κ̃(T−t_j)) / sinh(κ̃T),   t_j = j·τ,  j = 0, 1, …, N
+        (2/τ²)(cosh(κ̃τ) − 1) = λσ²/η̃,          η̃ = η − ½γτ
 
-    evaluated at the N+1 discrete time points  t_j = j·τ,  j = 0, 1, …, N.
+    which reduces to κ² = λσ²/η in the continuous limit τ → 0.
 
     Boundary behaviour:
       - λ → 0  (risk-neutral): κ → 0, trajectory approaches uniform TWAP.
@@ -235,7 +272,9 @@ def optimal_trajectory(
     tau = T / N
     times = np.linspace(0.0, T, N + 1)  # shape (N+1,)
 
-    kap = _kappa(lam, sigma, eta)
+    # Use the exact discrete-time decay rate.  The continuous κ = √(λσ²/η)
+    # is only the τ → 0 limit and does not minimise U(λ) on a coarse grid.
+    kap = _kappa_discrete(lam, sigma, eta, gamma, tau)
 
     if kap < 1e-12:
         # Risk-neutral limit (λ → 0): uniform liquidation (TWAP)

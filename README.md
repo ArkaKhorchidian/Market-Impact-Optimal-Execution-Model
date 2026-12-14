@@ -59,11 +59,11 @@ The discrete Euler–Lagrange conditions for minimising $U(\lambda)$ subject to 
 
 $$x_{j-1} - 2\cosh(\tilde{\kappa}\tau)\,x_j + x_{j+1} = 0$$
 
-where $\tilde{\kappa}^2 = \lambda\sigma^2/\eta$.  The general solution is:
+where $\frac{2}{\tau^2}\left(\cosh(\tilde{\kappa}\tau)-1\right) = \lambda\sigma^2/\tilde{\eta}$ with $\tilde{\eta} = \eta - \tfrac{1}{2}\gamma\tau$ (so $\tilde{\kappa}\to\kappa$ as $\tau\to 0$).  The general solution is:
 
 $$x_j^* = A\sinh(\tilde{\kappa}(N-j)\tau) + B\cosh(\tilde{\kappa}(N-j)\tau)$$
 
-Applying boundary conditions $x_0=X$, $x_N=0$ gives the **closed-form optimal trajectory** (continuous limit):
+Applying boundary conditions $x_0=X$, $x_N=0$ gives $x_j^* = X\sinh(\tilde{\kappa}(T-t_j))/\sinh(\tilde{\kappa}T)$, which is what `optimal_trajectory` evaluates.  Its continuous limit is the **closed-form optimal trajectory**:
 
 $$\boxed{x^*(t) = X \cdot \frac{\sinh(\kappa(T-t))}{\sinh(\kappa T)}, \qquad \kappa^2 = \frac{\lambda\sigma^2}{\eta}}$$
 
