@@ -117,7 +117,7 @@ from src.execution_sim import compare_strategies, slippage_summary
 
 stats = compare_strategies(
     X=1_000_000, T=1.0, N=390, sigma=0.02,
-    gamma=2.5e-7, eta=2.5e-6, lam=1e-2,
+    gamma=2.5e-7, eta=2.5e-6, lam=1e-6,   # sigma is fractional; dollar vol = sigma*S0
     S0=100.0, n_sims=2000, seed=42,
 )
 print(slippage_summary(stats))
@@ -175,7 +175,7 @@ Key observations:
 
 ### Monte Carlo Strategy Comparison
 
-2,000 paired simulations, λ = 10⁻², X = 1,000,000 shares, σ = 2 %/day:
+2,000 paired simulations, λ = 10⁻⁶, X = 1,000,000 shares, σ = 2 %/day ($2/day at S₀ = $100):
 
 | Strategy | Mean IS (bps) | Std IS (bps) | p5 (bps) | p95 (bps) | Sharpe IS |
 |---|---|---|---|---|---|
@@ -185,7 +185,7 @@ Key observations:
 
 ![IS Comparison](data/fig_is_comparison.png)
 
-At λ = 10⁻² (κT = 1.26) the AC trajectory front-loads aggressively: IS std drops from 113.5 bps (TWAP) to **103.2 bps** (−9 %), at the cost of a higher mean IS (272.8 vs 261.8 bps, +10.9 bps).  This is exactly the mean–variance trade-off the model is designed to make — the negative Sharpe IS for AC2001 is correct and expected: AC accepts worse average IS to reduce timing risk, as dictated by λ > 0.  VWAP (U-shaped volume profile) has the worst mean IS because it concentrates trades at open/close where temporary impact is highest.
+At λ = 10⁻⁶ with dollar volatility σS₀ = $2 (κT = 1.26, the same schedule as the λ = 10⁻² frontier point above, which is expressed per unit of σ = 0.02) the AC trajectory front-loads aggressively: IS std drops from 113.5 bps (TWAP) to **103.2 bps** (−9 %), at the cost of a higher mean IS (272.8 vs 261.8 bps, +10.9 bps).  This is exactly the mean–variance trade-off the model is designed to make — the negative Sharpe IS for AC2001 is correct and expected: AC accepts worse average IS to reduce timing risk, as dictated by λ > 0.  VWAP (U-shaped volume profile) has the worst mean IS because it concentrates trades at open/close where temporary impact is highest.
 
 ### Backtest — Real Data (yfinance, 2-year daily bars)
 
